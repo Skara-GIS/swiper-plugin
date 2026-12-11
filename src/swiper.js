@@ -294,7 +294,9 @@ const Swiper = function Swiper({  circleRadius = 50,
 
   // get swiperlayers from config file in origo
   function findNonSwiperLayers(viewer) {
-    nonSwiperLayers = viewer.getLayers().filter(layer => !layer.get('name').endsWith('__swiper'));
+    // SKA: Skip layers without a name, Origo's editor adds one (trace layer) and endsWith failed on it
+    nonSwiperLayers = viewer.getLayers().filter(layer => layer.get('name')
+      && !layer.get('name').endsWith('__swiper'));
     return nonSwiperLayers;
   }
   
@@ -394,16 +396,19 @@ const Swiper = function Swiper({  circleRadius = 50,
     const keyInUse = keys.find((key) => key != currentLayerId && _swLayers[key].inUse());
     console.log('layer in use:', keyInUse);
     const swRightLayer = _swLayers[keyInUse];
-    const theRightLayer = swRightLayer.getLayer();
 
     // no magic => disable controllers
     disableCircle();
     disableSwiper();
     
-    disableVisibilityEvent();
-    theRightLayer.setVisible(false);
-    theRightLayer.setVisible(true);
-    enableVisibilityEvent();
+    // SKA: Only turn a right side layer back on. The left one belongs to the swiper, which is closed here, and there may be no layer in use
+    if (swRightLayer && swRightLayer.inRightSideUse()) {
+      const theRightLayer = swRightLayer.getLayer();
+      disableVisibilityEvent();
+      theRightLayer.setVisible(false);
+      theRightLayer.setVisible(true);
+      enableVisibilityEvent();
+    }
     
     closeSwiperTool();
     // swiperLegend.resetLayerList(_swLayers);
